@@ -166,21 +166,17 @@ class ZoomService : AccessibilityService(), SharedPreferences.OnSharedPreference
         button = null; params = null
     }
 
-    // Zoom zapnutý = tlačidlo svieti (ružové so žiarou), vypnutý = tmavé a priehľadné
+    // Rovnaká tmavá priehľadná výplň; zapnutý zoom = jemný modrý okraj
     private fun updateButtonLook() {
         val b = button ?: return
         b.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            if (zoomOn) {
-                setColor(0xFFE1306C.toInt())
-                setStroke(dp(3), 0xFFFFD1E0.toInt())
-            } else {
-                setColor(0x88000000.toInt())
-                setStroke(dp(2), 0x99FFFFFF.toInt())
-            }
+            setColor(0x66000000)
+            if (zoomOn) setStroke(dp(2), 0xFF5B9BFF.toInt())
+            else setStroke(dp(1), 0x66FFFFFF)
         }
-        b.alpha = if (zoomOn) 1f else 0.6f
-        b.elevation = if (zoomOn) dp(8).toFloat() else 0f
+        b.alpha = 0.75f
+        b.elevation = 0f
         b.text = "⛶"
     }
 
