@@ -180,6 +180,14 @@ private fun Card(title: String, content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun ZoomSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit) {
-    Text("$label: ${"%.2f".format(value)}×", color = Color.White, fontSize = 14.sp)
-    Slider(value, { onChange((it * 20).toInt() / 20f) }, valueRange = range)
+    fun set(v: Float) = onChange((Math.round(v * 100) / 100f).coerceIn(range.start, range.endInclusive))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("$label: ${"%.2f".format(value)}×", Modifier.weight(1f), color = Color.White, fontSize = 14.sp)
+        OutlinedButton(onClick = { set(value - 0.01f) }, contentPadding = PaddingValues(0.dp),
+            modifier = Modifier.size(44.dp)) { Text("−", fontSize = 20.sp) }
+        Spacer(Modifier.width(8.dp))
+        OutlinedButton(onClick = { set(value + 0.01f) }, contentPadding = PaddingValues(0.dp),
+            modifier = Modifier.size(44.dp)) { Text("+", fontSize = 20.sp) }
+    }
+    Slider(value, { set(it) }, valueRange = range)
 }
