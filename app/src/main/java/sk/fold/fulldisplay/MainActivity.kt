@@ -2,7 +2,6 @@ package sk.fold.fulldisplay
 
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
@@ -55,7 +54,7 @@ class MainActivity : ComponentActivity() {
         val pm = packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val size = (40 * resources.displayMetrics.density).toInt()
-        return pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        return @Suppress("DEPRECATION") pm.queryIntentActivities(intent, 0)
             .map { it.activityInfo }
             .filter { it.packageName != packageName }
             .distinctBy { it.packageName }
