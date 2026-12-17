@@ -12,6 +12,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -71,6 +73,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Screen() {
     val act = androidx.compose.ui.platform.LocalContext.current as MainActivity
@@ -87,10 +90,12 @@ private fun Screen() {
     }
 
     var auto by remember { mutableStateOf(prefs.getBoolean(Prefs.AUTO, true)) }
-    var inner by remember { mutableFloatStateOf(prefs.getFloat(Prefs.SCALE_INNER, Prefs.DEF_SCALE)) }
-    var cover by remember { mutableFloatStateOf(prefs.getFloat(Prefs.SCALE_COVER, Prefs.DEF_SCALE)) }
-    var posY by remember { mutableFloatStateOf(prefs.getFloat(Prefs.POS_Y, Prefs.DEF_POS_Y)) }
     var selected by remember { mutableStateOf(Prefs.apps(prefs)) }
+    var forPkg by remember { mutableStateOf(Prefs.apps(prefs).let { s ->
+        if ("com.instagram.android" in s) "com.instagram.android" else s.firstOrNull() ?: "" }) }
+    var inner by remember(forPkg) { mutableFloatStateOf(Prefs.scale(prefs, forPkg, true)) }
+    var cover by remember(forPkg) { mutableFloatStateOf(Prefs.scale(prefs, forPkg, false)) }
+    var posY by remember(forPkg) { mutableFloatStateOf(Prefs.posY(prefs, forPkg)) }
     var apps by remember { mutableStateOf<List<AppItem>?>(null) }
     LaunchedEffect(Unit) { apps = withContext(Dispatchers.IO) { act.loadApps() } }
 
@@ -128,14 +133,25 @@ private fun Screen() {
                     Text("Zapnúť zoom hneď pri otvorení apky", Modifier.weight(1f), color = Color.White)
                     Switch(auto, { auto = it; prefs.edit().putBoolean(Prefs.AUTO, it).apply() })
                 }
-                ZoomSlider("Vnútorný displej", inner, 1f..2.2f) {
-                    inner = it; prefs.edit().putFloat(Prefs.SCALE_INNER, it).apply()
+                Spacer(Modifier.height(6.dp))
+                Text("Nastavenie pre aplikáciu:", color = Color(0xFFAAAAAA), fontSize = 13.sp)
+                val labels = apps?.associate { it.pkg to it.label } ?: emptyMap()
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    selected.sortedBy { labels[it] ?: it }.forEach { pkg ->
+                        FilterChip(selected = pkg == forPkg, onClick = { forPkg = pkg },
+                            label = { Text(labels[pkg] ?: pkg.substringAfterLast('.')) })
+                    }
                 }
-                ZoomSlider("Vonkajší displej", cover, 1f..2.2f) {
-                    cover = it; prefs.edit().putFloat(Prefs.SCALE_COVER, it).apply()
+                if (forPkg.isNotEmpty()) {
+                    ZoomSlider("Vnútorný displej", inner, 1f..2.2f) {
+                        inner = it; Prefs.setScale(prefs, forPkg, true, it)
+                    }
+                    ZoomSlider("Vonkajší displej", cover, 1f..2.2f) {
+                        cover = it; Prefs.setScale(prefs, forPkg, false, it)
+                    }
+                    Text("Výška stredu zoomu: ${(posY * 100).toInt()} % (menej = vyššie)", color = Color.White, fontSize = 14.sp)
+                    Slider(posY, { posY = it; Prefs.setPosY(prefs, forPkg, it) }, valueRange = 0.3f..0.7f)
                 }
-                Text("Výška stredu zoomu: ${(posY * 100).toInt()} % (menej = vyššie)", color = Color.White, fontSize = 14.sp)
-                Slider(posY, { posY = it; prefs.edit().putFloat(Prefs.POS_Y, it).apply() }, valueRange = 0.3f..0.7f)
             }
         }
         item { Text("Aplikácie", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White) }

@@ -108,11 +108,10 @@ class ZoomService : AccessibilityService(), SharedPreferences.OnSharedPreference
             return
         }
         val b = wm.currentWindowMetrics.bounds
-        val scale = prefs.getFloat(
-            if (isInnerDisplay()) Prefs.SCALE_INNER else Prefs.SCALE_COVER, Prefs.DEF_SCALE
-        )
+        val pkg = currentPkg ?: return
+        val scale = Prefs.scale(prefs, pkg, isInnerDisplay())
         val cx = b.width() / 2f
-        val cy = b.height() * prefs.getFloat(Prefs.POS_Y, Prefs.DEF_POS_Y)
+        val cy = b.height() * Prefs.posY(prefs, pkg)
         if (Build.VERSION.SDK_INT >= 33) {
             val cfg = MagnificationConfig.Builder()
                 .setMode(MagnificationConfig.MAGNIFICATION_MODE_FULLSCREEN)
@@ -142,11 +141,6 @@ class ZoomService : AccessibilityService(), SharedPreferences.OnSharedPreference
             textSize = 22f
             gravity = Gravity.CENTER
             setTextColor(0xFFFFFFFF.toInt())
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(0x99000000.toInt())
-                setStroke(dp(2), 0xCCFFFFFF.toInt())
-            }
         }
         val lp = WindowManager.LayoutParams(
             size, size,
@@ -172,9 +166,22 @@ class ZoomService : AccessibilityService(), SharedPreferences.OnSharedPreference
         button = null; params = null
     }
 
+    // Zoom zapnutý = tlačidlo svieti (ružové so žiarou), vypnutý = tmavé a priehľadné
     private fun updateButtonLook() {
-        button?.alpha = if (zoomOn) 0.55f else 0.9f
-        button?.text = if (zoomOn) "⛶" else "▢"
+        val b = button ?: return
+        b.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            if (zoomOn) {
+                setColor(0xFFE1306C.toInt())
+                setStroke(dp(3), 0xFFFFD1E0.toInt())
+            } else {
+                setColor(0x88000000.toInt())
+                setStroke(dp(2), 0x99FFFFFF.toInt())
+            }
+        }
+        b.alpha = if (zoomOn) 1f else 0.6f
+        b.elevation = if (zoomOn) dp(8).toFloat() else 0f
+        b.text = "⛶"
     }
 
     private fun clampButton(lp: WindowManager.LayoutParams) {

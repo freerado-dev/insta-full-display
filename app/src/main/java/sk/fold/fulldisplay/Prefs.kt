@@ -28,6 +28,23 @@ object Prefs {
     fun apps(p: SharedPreferences): Set<String> =
         p.getStringSet(APPS, null) ?: DEFAULT_APPS
 
+    /** Zoom pre konkrétnu apku a displej (ak nie je nastavený, použije spoločný). */
+    fun scale(p: SharedPreferences, pkg: String, inner: Boolean): Float {
+        val k = if (inner) SCALE_INNER else SCALE_COVER
+        return p.getFloat("${k}_$pkg", p.getFloat(k, DEF_SCALE))
+    }
+
+    fun setScale(p: SharedPreferences, pkg: String, inner: Boolean, v: Float) {
+        val k = if (inner) SCALE_INNER else SCALE_COVER
+        p.edit().putFloat("${k}_$pkg", v).apply()
+    }
+
+    fun posY(p: SharedPreferences, pkg: String): Float =
+        p.getFloat("${POS_Y}_$pkg", p.getFloat(POS_Y, DEF_POS_Y))
+
+    fun setPosY(p: SharedPreferences, pkg: String, v: Float) =
+        p.edit().putFloat("${POS_Y}_$pkg", v).apply()
+
     fun setApp(p: SharedPreferences, pkg: String, on: Boolean) {
         val s = apps(p).toMutableSet()
         if (on) s.add(pkg) else s.remove(pkg)
